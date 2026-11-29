@@ -119,6 +119,19 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', aoVoltar)
   }, [sessao])
 
+  // Sem internet: avisa no topo (heurística 1, visibilidade do estado do sistema).
+  // O mapa, os caminhos e a rota continuam funcionando com o que já foi baixado.
+  const [semInternet, setSemInternet] = useState(() => typeof navigator !== 'undefined' && navigator.onLine === false)
+  useEffect(() => {
+    const atualizar = () => setSemInternet(!navigator.onLine)
+    window.addEventListener('online', atualizar)
+    window.addEventListener('offline', atualizar)
+    return () => {
+      window.removeEventListener('online', atualizar)
+      window.removeEventListener('offline', atualizar)
+    }
+  }, [])
+
   const irPara = useCallback((caminho) => {
     window.location.hash = `#/${caminho}`
     window.scrollTo(0, 0)
@@ -177,6 +190,12 @@ export default function App() {
       </div>
 
       <BarraInferior tela={rota.tela} irPara={irPara} />
+
+      {semInternet && (
+        <div className="sem-internet" role="status">
+          Sem internet. O mapa e as rotas a pé seguem funcionando; avaliações, feed e missões voltam quando a conexão voltar.
+        </div>
+      )}
 
       {recado && (
         <div className={`recado recado-${recado.tipo}`} role={recado.tipo === 'erro' ? 'alert' : 'status'}>
